@@ -1,0 +1,9 @@
+{
+  "device": "cpu",
+  "backend": "nvidia_local:models\\nvidia_local",
+  "fallback_reason": null,
+  "n_classes": 30,
+  "n_samples": 608,
+  "accuracy": 1.0,
+  "micro_roc_auc": 1.0
+}
