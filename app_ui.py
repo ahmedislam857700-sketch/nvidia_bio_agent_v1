@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 from bio_type import detect_bio_type
+from format_rules import detect
+from chatbot import reply
 import json
 import re
 import subprocess
@@ -27,30 +29,30 @@ ALLOWED_OUT = {
 }
 
 DESCS = {
-    "FASTA": "صيغة نصية لتخزين تسلسلات DNA أو RNA أو البروتينات؛ يبدأ كل تسلسل بـ > متبوعًا بالاسم ثم التسلسل.",
-    "FASTQ": "صيغة قراءات التسلسل (Reads) مع درجات الجودة (Quality Scores)؛ تبدأ عادةً بـ @ وتحتوي سطر فاصل +.",
-    "VCF": "Variant Call Format: صيغة المتغيرات الجينية (SNPs/Indels) وتعتمد على ترويسة ## وأعمدة #CHROM.",
-    "SAM": "Sequence Alignment/Map: صيغة نصية لمحاذاة التسلسلات وتضم ترويسة @HD و@SQ.",
-    "BAM": "النسخة الثنائية المضغوطة والمفهرسة من SAM لتسريع القراءة والتحليل.",
-    "BED": "صيغة جدولية لتحديد الإحداثيات والمناطق الجينومية (chrom, start, end).",
-    "GFF": "General Feature Format: لتعليقات وميزات الجينوم والـ exons.",
-    "GTF": "Gene Transfer Format: امتداد لـ GFF لوصف الجينات والنسخ.",
-    "PDB": "Protein Data Bank: لوصف البنية ثلاثية الأبعاد للبروتينات والجزيئات.",
-    "BIGBED": "نسخة ثنائية مفهرسة من BED للبيانات الجينومية الكبيرة.",
-    "MAF": "صيغة لوصف الطفرات أو المحاذاة المتعددة (Mutation Annotation / Multiple Alignment).",
+    "FASTA": "Text format for DNA, RNA or protein sequences; each record starts with >.",
+    "FASTQ": "Sequencing reads with per-base quality scores.",
+    "VCF": "Variant Call Format for SNPs and indels.",
+    "SAM": "Text format for sequence alignments.",
+    "BAM": "Compressed binary version of SAM.",
+    "BED": "Tab-separated genomic intervals (chrom, start, end).",
+    "GFF": "General Feature Format for genome annotations.",
+    "GTF": "Gene Transfer Format for genes and transcripts.",
+    "PDB": "3D structures of proteins and molecules.",
+    "BIGBED": "Indexed binary version of BED.",
+    "MAF": "Mutation annotations or multiple alignments.",
 }
 
 ALIASES = {
-    "فاست كيو": "FASTQ", "فاستكيو": "FASTQ", "كواليتي": "FASTQ",
-    "فاستا": "FASTA", "تسلسل": "FASTA",
-    "في سي اف": "VCF", "في سي إف": "VCF", "طفرات": "VCF", "snp": "VCF",
-    "سام": "SAM", "محاذاة": "SAM",
-    "بام": "BAM",
-    "بيد": "BED", "احداثيات": "BED", "إحداثيات": "BED",
-    "جي اف اف": "GFF", "جي تي اف": "GTF",
-    "بي دي بي": "PDB", "بروتين": "PDB", "3d": "PDB",
-    "بيج بيد": "BigBed",
-    "ماف": "MAF",
+    "reads": "FASTQ", "variants": "VCF", "alignment": "SAM", "protein": "PDB", "3d": "PDB",
+    
+    
+    
+    
+    
+    
+    
+    
+    
 }
 
 SUMMARY = {}
@@ -110,7 +112,7 @@ if DATA_DIR.exists():
             "name": d.name,
             "count": len(files),
             "size_kb": round(total_bytes / 1024, 1),
-            "desc": DESCS.get(d.name.upper(), "صيغة ملفات معلوماتية حيوية مدرجة ضمن الـ 30 صيغة المدربة في المشروع."),
+            "desc": DESCS.get(d.name.upper(), "One of the 30 bioinformatics formats in this project."),
             "samples": samples,
             "blobs": blobs,
         }
@@ -154,22 +156,22 @@ def inspect_text_signals(text):
     signals = []
     structural_hint = None
     if first.startswith(">"):
-        signals.append("بداية بعلامة > (ترويسة FASTA)")
+        signals.append("Starts with '>' (FASTA header)")
         structural_hint = "FASTA"
     if first.startswith("@") and any(ln.strip() == "+" for ln in non_empty[:8]):
-        signals.append("بنية @ + سطر + (قراءات FASTQ)")
+        signals.append("@ and + lines (FASTQ reads)")
         structural_hint = "FASTQ"
     if "##fileformat" in raw or "#CHROM" in raw:
-        signals.append("ترويسة ##fileformat أو #CHROM (متغيرات VCF)")
+        signals.append("##fileformat or #CHROM header (VCF)")
         structural_hint = "VCF"
     if first.startswith("@HD") or first.startswith("@SQ"):
-        signals.append("ترويسة محاذاة SAM (@HD / @SQ)")
+        signals.append("SAM header (@HD / @SQ)")
         structural_hint = "SAM"
     if re.search(r"\b(ATOM|HETATM)\b", raw):
-        signals.append("إحداثيات ذرية ATOM/HETATM (بنية PDB)")
+        signals.append("ATOM/HETATM coordinates (PDB)")
         structural_hint = "PDB"
     if not signals:
-        signals.append("لا توجد ترويسة قياسية واضحة؛ الاعتماد الكامل على الأنماط المحرفية.")
+        signals.append("No standard header found.")
 
     return {
         "lines": len(lines),
@@ -213,13 +215,13 @@ def search_formats(query):
             if n_low == m_low or n_low == q_norm:
                 score += 4.0
                 exact_exists = True
-                reasons.append("تطابق تام مع الصيغة")
+                reasons.append("Exact format match")
             elif m_low in n_low or q_norm in n_low:
                 score += 2.0
-                reasons.append("تطابق جزئي في الاسم")
+                reasons.append("Partial name match")
             if info["desc"] and (m_low in info["desc"].lower() or q_norm in info["desc"].lower()):
                 score += 1.2
-                reasons.append("مذكور في الوصف")
+                reasons.append("Mentioned in description")
             for rel, fname, blob in info["blobs"]:
                 if m_low in fname.lower() or m_low in blob.lower() or q_norm in blob.lower():
                     idx = blob.lower().find(m_low if m_low in blob.lower() else q_norm)
@@ -229,11 +231,11 @@ def search_formats(query):
                         break
             if matched_files:
                 score += 1.1
-                reasons.append(f"موجود داخل {len(matched_files)}+ ملف")
+                reasons.append(f"Found in {len(matched_files)}+ files")
             sc = sem_scores.get(name)
             if sc is not None:
                 score += max(0.0, sc) * 1.5
-                reasons.append(f"تشابه دلالي {round(sc * 100, 1)}%")
+                reasons.append(f"Semantic similarity {round(sc * 100, 1)}%")
 
         scored.append({
             "name": name,
@@ -332,13 +334,19 @@ def run_predict(file_path, text_for_signals="", source_name=""):
 
     signals = inspect_text_signals(text_for_signals)
     fmt_info = FORMATS.get(pred) or next((v for k, v in FORMATS.items() if k.lower() == pred.lower()), None)
-    hint = signals.get("structural_hint")
+    hint, rule = detect(text_for_signals, source_name or str(file_path))
+    model_guess = pred
+    if hint:
+        pred = hint
+        fmt_info = FORMATS.get(pred)
     agreement = None
     if hint:
-        agreement = hint.lower() == pred.lower()
+        agreement = hint.lower() == model_guess.lower()
 
     return {
         "ok": True,
+        "rule": rule,
+        "model_guess": model_guess,
         "source_name": source_name or Path(file_path).name,
         "predicted": pred,
         "confidence": conf,
@@ -347,7 +355,7 @@ def run_predict(file_path, text_for_signals="", source_name=""):
         "structural_hint": hint,
         "agreement": agreement,
         "signals": signals,
-        "format_desc": fmt_info["desc"] if fmt_info else "صيغة ضمن نطاق الـ 30 فورمات المدربة.",
+        "format_desc": fmt_info["desc"] if fmt_info else "One of the 30 supported formats.",
         "format_count": fmt_info["count"] if fmt_info else None,
         "raw": out.strip()[-1200:],
         "bio_type": _bio_meta(text_for_signals, file_path)[0],
@@ -355,7 +363,7 @@ def run_predict(file_path, text_for_signals="", source_name=""):
     }
 
 HTML = r"""<!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -423,16 +431,17 @@ HTML = r"""<!DOCTYPE html>
   </header>
 
   <div class="tabs">
-    <button class="tab active" onclick="showTab('search', this)">1. استكشاف وبحث الـ 30 صيغة</button>
-    <button class="tab" onclick="showTab('classify', this)">2. تصنيف حر / ملف</button>
-    <button class="tab" onclick="showTab('metrics', this)">3. التقييم والرسومات</button>
+    <button class="tab active" onclick="showTab('search', this)">Explore formats</button>
+    <button class="tab" onclick="showTab('classify', this)">Classify</button>
+    <button class="tab" onclick="showTab('metrics', this)">Evaluation</button>
+    <button class="tab" onclick="showTab('chat', this)">Chatbot</button>
   </div>
 
   <div id="tab-search" class="panel active">
     <div class="search-box">
-      <input id="q" type="text" placeholder="اسم الصيغة (FASTQ, VCF, BED) أو كلمة بحث..." onkeydown="if(event.key==='Enter') doSearch()">
-      <button class="btn" onclick="doSearch()">بحث</button>
-      <button class="btn2" onclick="document.getElementById('q').value=''; doSearch()">عرض الكل</button>
+      <input id="q" type="text" placeholder="Format name (FASTQ, VCF, BED) or keyword" onkeydown="if(event.key==='Enter') doSearch()">
+      <button class="btn" onclick="doSearch()">Search</button>
+      <button class="btn2" onclick="document.getElementById('q').value=''; doSearch()">Show all</button>
     </div>
     <div class="chips" id="chips"></div>
     <div id="search-status"></div>
@@ -441,22 +450,27 @@ HTML = r"""<!DOCTYPE html>
 
   <div id="tab-classify" class="panel">
     <div class="card">
-      <textarea id="snippet" rows="9" dir="ltr" placeholder="اكتب أو الصق محتوى الملف بنفسك هنا..."></textarea>
+      <textarea id="snippet" rows="9" dir="ltr" placeholder="Paste file content here"></textarea>
       <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-        <button class="btn" onclick="classifyText()">تحليل وتشخيص</button>
+        <button class="btn" onclick="classifyText()">Analyze</button>
         <input id="file-input" type="file" onchange="uploadFile()" style="color:var(--muted);font-size:12px">
-        <button class="btn2" onclick="copyReport()">نسخ التقرير</button>
+        <button class="btn2" onclick="copyReport()">Copy report</button>
       </div>
       <div id="copy-note" class="note-ok"></div>
       <div id="cls-out"></div>
     </div>
   </div>
 
+  <div id="tab-chat" class="panel"><div class="card">
+    <div id="chat-log" style="white-space:pre-wrap;line-height:1.7;max-height:380px;overflow:auto"></div>
+    <div class="search-box"><input id="chat-in" type="text" placeholder="Ask about a format" onkeydown="if(event.key==='Enter') sendChat()"><button class="btn" onclick="sendChat()">Send</button></div>
+  </div></div>
+
   <div id="tab-metrics" class="panel">
     <div class="kv-grid" id="metrics-kpis" style="margin-bottom:14px"></div>
     <div class="card" style="margin-bottom:14px">
       <div class="card-head">
-        <h3 style="margin:0">توزيع العينات والحجم عبر الصيغ</h3>
+        <h3 style="margin:0">Samples per format</h3>
         <div class="meta" id="dist-totals"></div>
       </div>
       <div id="dist-chart" style="margin-top:10px"></div>
@@ -465,23 +479,23 @@ HTML = r"""<!DOCTYPE html>
       <div class="card">
         <div class="card-head" style="margin-bottom:8px"><strong>Confusion Matrix</strong><span class="meta">cm.png</span></div>
         <img src="/outputs/cm.png" alt="cm.png">
-        <div class="meta" style="margin-top:8px">يوضح مدى تطابق التوقعات مع الصيغ الحقيقية عبر الفئات.</div>
+        <div class="meta" style="margin-top:8px">Predicted vs. true format on the training data.</div>
       </div>
       <div class="card">
         <div class="card-head" style="margin-bottom:8px"><strong>Training Loss</strong><span class="meta">Loss.png</span></div>
         <img src="/outputs/Loss.png" alt="Loss.png">
-        <div class="meta" style="margin-top:8px">منحنى انخفاض الخسارة أثناء تدريب النموذج المحلي.</div>
+        <div class="meta" style="margin-top:8px">Loss during training.</div>
       </div>
       <div class="card">
         <div class="card-head" style="margin-bottom:8px"><strong>ROC Curve</strong><span class="meta">roc.png</span></div>
         <img src="/outputs/roc.png" alt="roc.png">
-        <div class="meta" style="margin-top:8px">قياس قدرة التمييز الكلية للنموذج (Micro ROC-AUC).</div>
+        <div class="meta" style="margin-top:8px">Micro ROC-AUC.</div>
       </div>
     </div>
     <div class="card">
       <div class="card-head" style="margin-bottom:8px">
         <h3 style="margin:0">summary.json &amp; model_v1.pt</h3>
-        <button class="btn2" onclick="copyMetricsJson()">نسخ الملخص</button>
+        <button class="btn2" onclick="copyMetricsJson()">Copy summary</button>
       </div>
       <div id="metrics-copy-note" class="note-ok"></div>
       <pre id="summary-json"></pre>
@@ -530,7 +544,7 @@ async function loadInfo() {
   const stats = (d.stats || []).slice().sort((a, b) => (b.count || 0) - (a.count || 0));
   const totalFiles = stats.reduce((acc, x) => acc + (x.count || 0), 0);
   const totalKb = stats.reduce((acc, x) => acc + (x.size_kb || 0), 0).toFixed(1);
-  document.getElementById('dist-totals').textContent = `إجمالي: ${totalFiles} ملف • ${totalKb} KB`;
+  document.getElementById('dist-totals').textContent = `Total: ${totalFiles} files, ${totalKb} KB`;
   const maxC = Math.max(1, ...stats.map(x => x.count || 0));
   document.getElementById('dist-chart').innerHTML = stats.map(x => {
     const pct = Math.round(((x.count || 0) / maxC) * 100);
@@ -560,9 +574,9 @@ async function doSearch() {
   } else if (d.mode === 'exact') {
     st.innerHTML = `<div class="status found">✓ ${esc(q)}${mapNote}</div>`;
   } else if (d.mode === 'matched') {
-    st.innerHTML = `<div class="status found">${d.results.length} نتائج لـ "${esc(q)}"${mapNote}</div>`;
+    st.innerHTML = `<div class="status found">${d.results.length} results for "${esc(q)}"${mapNote}</div>`;
   } else {
-    st.innerHTML = `<div class="status nearest">أقرب ${d.results.length} صيغ لـ "${esc(q)}"${mapNote}</div>`;
+    st.innerHTML = `<div class="status nearest">Closest ${d.results.length} formats for "${esc(q)}"${mapNote}</div>`;
   }
 
   document.getElementById('results').innerHTML = d.results.map((item, idx) => {
@@ -570,13 +584,13 @@ async function doSearch() {
     const sampleHtml = sample
       ? `<div class="meta"><code>${esc(sample.path)}</code></div>
          <pre>${esc(sample.snippet)}</pre>
-         <button class="btn2" data-path="${esc(sample.path)}" onclick="testSample(this.dataset.path, 'res-${idx}')">اختبار</button>
+         <button class="btn2" data-path="${esc(sample.path)}" onclick="testSample(this.dataset.path, 'res-${idx}')">Test</button>
          <div id="res-${idx}"></div>`
-      : `<div class="meta">لا توجد عينات.</div>`;
+      : `<div class="meta">No samples.</div>`;
     return `<div class="card">
       <div class="card-head">
         <div class="fmt">${esc(item.name)}</div>
-        <div class="meta">${esc(item.count)} ملف • ${esc(item.size_kb)} KB</div>
+        <div class="meta">${esc(item.count)} files, ${esc(item.size_kb)} KB</div>
       </div>
       <div class="desc">${esc(item.desc)}</div>
       <div class="tags">${(item.reasons || []).map(x => `<span class="tag">${esc(x)}</span>`).join('')}</div>
@@ -595,31 +609,31 @@ function renderReport(d, label) {
     </div>`;
   }).join('');
   const topNote = d.top3_is_model
-    ? '<div class="meta">احتمالات مستخرجة من مخرجات الموديل.</div>'
-    : '<div class="meta">ملاحظة: predict_v1.py يُرجع التوقع الأعلى ونسبته فقط؛ لا يتم اختلاق نسب تقديرية لبقية الصيغ.</div>';
+    ? '<div class="meta">Probabilities from the model.</div>'
+    : '<div class="meta">Only the top result is available.</div>';
 
   let agreeHtml = '';
   if (d.agreement === true) {
-    agreeHtml = `<div class="ok-box">تطابق بين توقع الموديل (${esc(d.predicted)}) والبنية المكتشفة (${esc(d.structural_hint)}).</div>`;
+    agreeHtml = `<div class="ok-box">The model and the file structure agree (${esc(d.predicted)}).</div>`;
   } else if (d.agreement === false) {
-    agreeHtml = `<div class="warn-box">تنبيه تشخيصي: الموديل توقّع <strong>${esc(d.predicted)}</strong> بينما الترويسة/البنية تشير إلى <strong>${esc(d.structural_hint)}</strong> (غالبًا بسبب قصر النص أو تداخل الأنماط).</div>`;
+    agreeHtml = `<div class="warn-box">The model guessed <strong>${esc(d.model_guess)}</strong>, but the file signature says <strong>${esc(d.structural_hint)}</strong>.</div>`;
   }
 
   const sigs = (sig.signals || []).map(x => `<li>${esc(x)}</li>`).join('');
-  LAST_REPORT = `Source: ${label}\nPredicted: ${d.predicted}\nConfidence: ${(d.confidence*100).toFixed(2)}%\nStructural Hint: ${d.structural_hint || 'N/A'}\nLines: ${sig.lines ?? '-'} | ACGT%: ${sig.acgt_ratio ?? '-'}% | Tab lines: ${sig.tab_lines ?? '-'}`;
+  LAST_REPORT = `Source: ${label}\nPredicted: ${d.predicted}\nConfidence: ${d.rule ? 'rule match' : (d.confidence*100).toFixed(2)+'%'}\nStructural Hint: ${d.structural_hint || 'N/A'}\nLines: ${sig.lines ?? '-'} | ACGT%: ${sig.acgt_ratio ?? '-'}% | Tab lines: ${sig.tab_lines ?? '-'}`;
 
   return `<div class="res-box">
-    <div><strong>المصدر:</strong> <code>${esc(label)}</code> &nbsp;|&nbsp; <strong>النتيجة:</strong> <span class="fmt" style="font-size:16px">${esc(d.predicted)}</span> &nbsp;|&nbsp; <strong>الثقة:</strong> ${(d.confidence * 100).toFixed(2)}%</div>
-    <div class="desc">${esc(d.format_desc || '')} ${d.format_count != null ? `(${esc(d.format_count)} ملف)` : ''}</div>
+    <div><strong>Source:</strong> <code>${esc(label)}</code> &nbsp;|&nbsp; <strong>Result:</strong> <span class="fmt" style="font-size:16px">${esc(d.predicted)}</span> &nbsp;|&nbsp; <strong>Confidence:</strong> ${d.rule ? 'Rule match: ' + esc(d.rule) : (d.confidence * 100).toFixed(2) + '% (model guess, please verify)'}</div>
+    <div class="desc">${esc(d.format_desc || '')} ${d.format_count != null ? `(${esc(d.format_count)} files)` : ''}</div>
     ${agreeHtml}
     <div class="kv-grid">
-      <div class="kv"><b>الأسطر</b><span>${esc(sig.lines ?? '-')}</span></div>
-      <div class="kv"><b>متوسط طول السطر</b><span>${esc(sig.avg_line_len ?? '-')}</span></div>
-      <div class="kv"><b>نوع المحتوى</b><span>${esc(d.bio_type || "-")}</span></div><div class="kv"><b>السبب</b><span>${esc(d.bio_reason || "-")}</span></div><div class="kv"><b>نسبة ACGTN</b><span>${esc(sig.acgt_ratio ?? '-')}%</span></div>
-      <div class="kv"><b>أسطر Tab</b><span>${esc(sig.tab_lines ?? '-')}</span></div>
+      <div class="kv"><b>Lines</b><span>${esc(sig.lines ?? '-')}</span></div>
+      <div class="kv"><b>Average line length</b><span>${esc(sig.avg_line_len ?? '-')}</span></div>
+      <div class="kv"><b>Content type</b><span>${esc(d.bio_type || "-")}</span></div><div class="kv"><b>Reason</b><span>${esc(d.bio_reason || "-")}</span></div><div class="kv"><b>ACGTN ratio</b><span>${esc(sig.acgt_ratio ?? '-')}%</span></div>
+      <div class="kv"><b>Tab lines</b><span>${esc(sig.tab_lines ?? '-')}</span></div>
     </div>
-    <div style="margin-top:8px"><strong>نتيجة النموذج:</strong>${top3Html}${topNote}</div>
-    <div style="margin-top:8px"><strong>مؤشرات البنية:</strong><ul style="margin:4px 0;padding-right:18px">${sigs}</ul></div>
+    <div style="margin-top:8px"><strong>Prediction:</strong>${d.rule ? '' : top3Html + topNote}</div>
+    <div style="margin-top:8px"><strong>Structure signals:</strong><ul style="margin:4px 0;padding-left:18px">${sigs}</ul></div>
     <details style="margin-top:6px"><summary class="meta" style="cursor:pointer">Log</summary><pre>${esc(d.raw || '')}</pre></details>
   </div>`;
 }
@@ -636,10 +650,10 @@ async function classifyText() {
   const text = document.getElementById('snippet').value;
   const el = document.getElementById('cls-out');
   if (!text.trim()) {
-    el.innerHTML = `<div class="warn-box">اكتب أو الصق محتوى أولًا، أو اختر ملفًا من جهازك.</div>`;
+    el.innerHTML = `<div class="warn-box">Paste some content or choose a file first.</div>`;
     return;
   }
-  el.innerHTML = `<div class="res-box">جاري التحليل...</div>`;
+  el.innerHTML = `<div class="res-box">Analyzing...</div>`;
   const r = await fetch('/api/classify', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text}) });
   const d = await r.json();
   el.innerHTML = renderReport(d, 'Manual Input');
@@ -652,7 +666,7 @@ async function uploadFile() {
   const text = await file.text();
   document.getElementById('snippet').value = text.slice(0, 4000);
   const el = document.getElementById('cls-out');
-  el.innerHTML = `<div class="res-box">جاري تحليل الملف ${esc(file.name)}...</div>`;
+  el.innerHTML = `<div class="res-box">Analyzing ${esc(file.name)}...</div>`;
   const r = await fetch('/api/classify', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
@@ -665,13 +679,24 @@ async function uploadFile() {
 function copyReport() {
   if (!LAST_REPORT) return;
   navigator.clipboard?.writeText(LAST_REPORT);
-  document.getElementById('copy-note').textContent = 'تم النسخ ✓';
+  document.getElementById('copy-note').textContent = 'Copied ✓';
 }
 
 function copyMetricsJson() {
   if (!window.__METRICS_JSON__) return;
   navigator.clipboard?.writeText(window.__METRICS_JSON__);
-  document.getElementById('metrics-copy-note').textContent = 'تم نسخ الملخص ✓';
+  document.getElementById('metrics-copy-note').textContent = 'Summary copied ✓';
+}
+
+async function sendChat() {
+  const i = document.getElementById('chat-in'), q = i.value.trim();
+  if (!q) return;
+  i.value = '';
+  const r = await fetch('/api/chat', {method:'POST', body: JSON.stringify({message: q})});
+  const d = await r.json();
+  const log = document.getElementById('chat-log');
+  log.textContent += `You: ${q}\nAssistant: ${d.reply}\n\n`;
+  log.scrollTop = log.scrollHeight;
 }
 
 loadInfo();
@@ -733,6 +758,10 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(body) if body.strip() else {}
         except Exception:
             payload = {}
+
+        if self.path == "/api/chat":
+            self.send_json({"reply": reply(str(payload.get("message", "")), DESCS, list(FORMATS))})
+            return
 
         if self.path == "/api/test":
             rel = payload.get("path", "")
