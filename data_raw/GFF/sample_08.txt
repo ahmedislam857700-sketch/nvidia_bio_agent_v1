@@ -1,0 +1,2 @@
+##gff-version 3
+chr12	ENSEMBL	exon	719299	721093	.	-	0	ID=exon_8;Parent=gene_46

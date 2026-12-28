@@ -1,0 +1,3 @@
+# FORMAT=BigWig
+colA	colB	colC
+# id=6

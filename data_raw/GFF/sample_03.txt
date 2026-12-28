@@ -1,0 +1,2 @@
+##gff-version 3
+chr2	ENSEMBL	exon	471777	475328	.	+	0	ID=exon_3;Parent=gene_7

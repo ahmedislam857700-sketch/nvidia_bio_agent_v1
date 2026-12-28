@@ -1,0 +1,3 @@
+# FORMAT=Newick
+colA	colB	colC
+# id=4

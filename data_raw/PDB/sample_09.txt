@@ -1,0 +1,3 @@
+HEADER    PROTEIN_0009
+ATOM     10  CA  ALA A  10     -23.768  -9.443   8.889  1.00 20.00           C
+END

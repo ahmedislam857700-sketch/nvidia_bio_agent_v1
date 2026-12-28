@@ -1,0 +1,4 @@
+##fileformat=VCFv4.2
+##contig=<ID=chr1,length=248956422>
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
+chr1	14370	rs6054257	G	A	29	PASS	NS=3;DP=14;AF=0.5

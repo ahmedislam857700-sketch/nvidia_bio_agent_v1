@@ -1,0 +1,1 @@
+chrX	HAVANA	CDS	271450	276224	.	-	0	gene_id "ENSG00005"; transcript_id "ENST00005";

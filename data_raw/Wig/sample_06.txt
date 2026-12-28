@@ -1,0 +1,3 @@
+variableStep chrom=chr3 span=46
+434371 35.13
+434471 40.68

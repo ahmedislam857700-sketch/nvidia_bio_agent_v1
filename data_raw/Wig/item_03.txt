@@ -1,0 +1,3 @@
+# FORMAT=Wig
+colA	colB	colC
+# id=3

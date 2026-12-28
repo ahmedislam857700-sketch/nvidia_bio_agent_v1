@@ -1,0 +1,5 @@
+ID   EMBL_0003; SV 1; linear; genomic DNA; STD; HUM; 49 BP.
+DE   Synthetic EMBL entry 3.
+SQ   Sequence 49 BP;
+     TTATTCACTCAGCCAAACTAACCCCGGTTAGTATAACACCTAGAGCTCC
+//

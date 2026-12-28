@@ -1,0 +1,2 @@
+track type=bedGraph name=bg_0
+chrX	838965	843786	17.90

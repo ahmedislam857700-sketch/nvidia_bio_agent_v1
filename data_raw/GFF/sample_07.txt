@@ -1,0 +1,2 @@
+##gff-version 3
+chr7	ENSEMBL	exon	391843	396440	.	+	0	ID=exon_7;Parent=gene_19

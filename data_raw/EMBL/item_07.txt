@@ -1,0 +1,3 @@
+# FORMAT=EMBL
+colA	colB	colC
+# id=7

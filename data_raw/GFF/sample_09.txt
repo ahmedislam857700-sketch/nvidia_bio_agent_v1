@@ -1,0 +1,2 @@
+##gff-version 3
+chr7	ENSEMBL	exon	373235	375908	.	-	0	ID=exon_9;Parent=gene_49

@@ -1,0 +1,2 @@
+##gff-version 3
+chr1	HAVANA	gene	11869	14409	.	+	.	ID=ENSG00000223972.5;gene_name=DDX11L1

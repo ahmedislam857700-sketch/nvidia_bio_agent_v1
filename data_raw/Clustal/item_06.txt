@@ -1,0 +1,3 @@
+# FORMAT=Clustal
+colA	colB	colC
+# id=6

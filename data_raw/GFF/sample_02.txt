@@ -1,0 +1,2 @@
+##gff-version 3
+chr2	ENSEMBL	exon	661957	663506	.	+	0	ID=exon_2;Parent=gene_39

@@ -1,0 +1,3 @@
+HEADER    PROTEIN_0005
+ATOM      6  CA  ALA A   6      -4.466  28.952  28.599  1.00 20.00           C
+END

@@ -1,0 +1,5 @@
+data_ENTRY_0002
+_entry.id ENTRY_0002
+loop_
+_atom_site.group_PDB
+ATOM 3 C ALA A 1 21.00

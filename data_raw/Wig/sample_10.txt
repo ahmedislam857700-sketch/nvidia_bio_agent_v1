@@ -1,0 +1,3 @@
+variableStep chrom=chrX span=19
+21477 6.13
+21577 43.37

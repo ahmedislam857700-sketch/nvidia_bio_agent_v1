@@ -1,0 +1,5 @@
+data_ENTRY_0007
+_entry.id ENTRY_0007
+loop_
+_atom_site.group_PDB
+ATOM 8 C ALA A 1 33.80

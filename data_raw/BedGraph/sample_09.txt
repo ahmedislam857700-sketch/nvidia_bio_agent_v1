@@ -1,0 +1,2 @@
+track type=bedGraph name=bg_9
+chrX	834853	839376	14.58

@@ -1,0 +1,2 @@
+track type=bedGraph name=bg_2
+chr1	443166	443514	6.62

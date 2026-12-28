@@ -1,0 +1,2 @@
+track type=bedGraph name=bg_6
+chr12	451314	454191	33.64

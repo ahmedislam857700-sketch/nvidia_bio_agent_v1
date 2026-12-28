@@ -1,0 +1,4 @@
+# BLASTN 2.15.0+
+# Query: q_006
+# Fields: query acc.ver, subject acc.ver, % identity, alignment length, evalue, bit score
+q_006	ref|chr7	86.48	55	1e-67	153

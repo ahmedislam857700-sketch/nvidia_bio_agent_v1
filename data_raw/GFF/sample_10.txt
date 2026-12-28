@@ -1,0 +1,2 @@
+##gff-version 3
+chr12	ENSEMBL	exon	155679	157983	.	+	0	ID=exon_10;Parent=gene_50

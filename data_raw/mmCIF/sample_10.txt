@@ -1,0 +1,5 @@
+data_ENTRY_0010
+_entry.id ENTRY_0010
+loop_
+_atom_site.group_PDB
+ATOM 11 C ALA A 1 13.16

@@ -1,0 +1,3 @@
+# FORMAT=CRAM
+colA	colB	colC
+# id=4

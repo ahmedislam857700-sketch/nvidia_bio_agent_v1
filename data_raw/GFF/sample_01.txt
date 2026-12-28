@@ -1,0 +1,2 @@
+##gff-version 3
+chr12	ENSEMBL	exon	456161	459783	.	+	0	ID=exon_1;Parent=gene_9

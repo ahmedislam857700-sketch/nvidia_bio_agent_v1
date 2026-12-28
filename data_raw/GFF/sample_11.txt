@@ -1,0 +1,2 @@
+##gff-version 3
+chrX	ENSEMBL	exon	549450	553253	.	+	0	ID=exon_11;Parent=gene_16

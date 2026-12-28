@@ -1,0 +1,5 @@
+data_ENTRY_0006
+_entry.id ENTRY_0006
+loop_
+_atom_site.group_PDB
+ATOM 7 C ALA A 1 1.22

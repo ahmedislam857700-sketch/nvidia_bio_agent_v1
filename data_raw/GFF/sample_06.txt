@@ -1,0 +1,2 @@
+##gff-version 3
+chr3	ENSEMBL	exon	510089	512002	.	-	0	ID=exon_6;Parent=gene_47

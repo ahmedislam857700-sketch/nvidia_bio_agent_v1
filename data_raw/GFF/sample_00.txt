@@ -1,0 +1,2 @@
+##gff-version 3
+chr12	ENSEMBL	exon	216860	221034	.	-	0	ID=exon_0;Parent=gene_47

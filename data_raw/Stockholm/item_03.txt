@@ -1,0 +1,3 @@
+# FORMAT=Stockholm
+colA	colB	colC
+# id=3

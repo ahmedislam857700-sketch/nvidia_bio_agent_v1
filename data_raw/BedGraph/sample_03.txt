@@ -1,0 +1,2 @@
+track type=bedGraph name=bg_3
+chr7	312023	313797	26.99

@@ -1,0 +1,1 @@
+chr3	HAVANA	CDS	375221	378757	.	+	0	gene_id "ENSG00002"; transcript_id "ENST00002";

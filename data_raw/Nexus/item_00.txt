@@ -1,0 +1,3 @@
+# FORMAT=Nexus
+colA	colB	colC
+# id=0

@@ -1,0 +1,3 @@
+# FORMAT=PHYLIP
+colA	colB	colC
+# id=3

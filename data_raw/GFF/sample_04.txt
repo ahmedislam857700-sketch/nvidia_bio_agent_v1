@@ -1,0 +1,2 @@
+##gff-version 3
+chr3	ENSEMBL	exon	299624	301100	.	+	0	ID=exon_4;Parent=gene_10

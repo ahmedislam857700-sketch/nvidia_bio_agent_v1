@@ -1,0 +1,1 @@
+<mzML xmlns="http://psi.hupo.org/ms/mzml"><run id="run_006"><spectrum index="6" id="scan=2"/></run></mzML>

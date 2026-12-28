@@ -1,0 +1,5 @@
+LOCUS       LOC_0003      84 bp    DNA     linear   PRI
+DEFINITION  Synthetic GenBank record 3.
+ORIGIN
+        1 tttctcttgggtggcggacgccatgacgctgattttacatagtcagaggattctctgggctcgaagaaatcccccatagaattt
+//
