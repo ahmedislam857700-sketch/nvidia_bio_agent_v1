@@ -1,0 +1,18 @@
+BED: 16/16
+Clustal: 17/17
+EMBL: 17/17
+FASTA: 20/20
+FASTQ: 20/20
+GFF: 1/1
+GenBank: 20/20
+MAF: 9/9
+Newick: 2/2
+Nexus: 6/6
+PDB: 12/12
+PHYLIP: 10/10
+SAM: 9/9
+Stockholm: 7/7
+mmCIF: 19/19
+TOTAL: 185/185 = 100.0%
+
+Wrong:
