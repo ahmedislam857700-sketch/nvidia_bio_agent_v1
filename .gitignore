@@ -18,3 +18,5 @@ openvino/
 *.h5
 *.ot
 .cache/
+
+accuracy_report.txt
