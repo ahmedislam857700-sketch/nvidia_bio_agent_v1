@@ -5,10 +5,16 @@ venv/
 __pycache__/
 node_modules/
 
-models/
 outputs_v1/
 *.pt
 *.zip
 *.bak.py
 *.before_fix.py
 all_code.txt
+
+onnx/
+openvino/
+*.bin
+*.h5
+*.ot
+.cache/
